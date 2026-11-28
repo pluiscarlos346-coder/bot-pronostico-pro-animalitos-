@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🦁 Bot Pronósticos Pro - Animalitos</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0b1120; color: #f8fafc; margin: 0; padding: 14px; display: flex; justify-content: center; }
+    .card { background: #1e293b; width: 100%; max-width: 470px; border-radius: 16px; padding: 18px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); border: 1px solid #334155; }
+    h1 { font-size: 1.22rem; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; color: #f59e0b; }
+    label { display: block; font-size: 0.78rem; color: #94a3b8; margin-bottom: 4px; font-weight: 600; }
+    select, input { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 0.92rem; margin-bottom: 8px; }
+    .top-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .btn-trip { width: 100%; background: #d97706; color: #fff; border: none; padding: 10px 6px; border-radius: 10px; font-weight: 800; font-size: 0.82rem; cursor: pointer; }
+    .btn-reset { width: 100%; background: #b91c1c; color: #fff; border: none; padding: 10px 6px; border-radius: 10px; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
+    .box-stats { background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 12px; margin: 8px 0 12px; }
+    .box-title { font-size: 0.78rem; color: #38bdf8; font-weight: 700; margin-bottom: 8px; text-transform: uppercase; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-save { width: 100%; background: #0284c7; color: #fff; border: none; padding: 9px; border-radius: 9px; font-weight: 700; font-size: 0.85rem; cursor: pointer; margin-top: 4px; }
+    .btn-calc { width: 100%; background: #16a34a; color: #fff; border: none; padding: 14px; border-radius: 12px; font-weight: 800; font-size: 1.02rem; cursor: pointer; margin-bottom: 14px; }
+    .res-box { background: #0f172a; border: 1px solid #f59e0b; border-radius: 12px; padding: 14px; font-size: 0.9rem; line-height: 1.55; margin-bottom: 14px; white-space: pre-line; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-act { border: none; padding: 11px 6px; border-radius: 10px; font-weight: 700; font-size: 0.88rem; cursor: pointer; color: #fff; }
+    .btn-copy { background: #334155; }
+    .btn-clear { background: #991b1b; }
+  </style>
+</head>
+<body>
+<div class="card">
+  <h1>🦁 Bot Animalitos Pro - Tripleta</h1>
+
+  <div class="top-btns">
+    <button class="btn-trip" onclick="generarTripletaDia()">🔥 Tripleta del Día</button>
+    <button class="btn-reset" onclick="reiniciarAnimalitos()">🗑️ Restaurar Base</button>
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <label>Lotería</label>
+      <select id="loteriaSelect" onchange="cargarListaAnimalitos()">
+        <option value="Lotto">🎯 Lotto Activo</option>
+        <option value="Granjita">🏡 La Granjita</option>
+        <option value="Guacharo">🦅 Guácharo Activo</option>
+      </select>
+    </div>
+    <div>
+      <label>Último que Salió</label>
+      <select id="ultimoSelect" onchange="cargarReglasAnimalito()"></select>
+    </div>
+  </div>
+
+  <div class="box-stats">
+    <div class="box-title">✏️ Editar Secuencia y Parejas (Salen Juntos)</div>
+    <label>Secuencia / Jales Directos (separados por coma)</label>
+    <input type="text" id="inputSecuencia" placeholder="Ej: 04 Caballo, 12 Cabra, 25 Gallina">
+    <label>Salen Juntos en el Día (Parejas)</label>
+    <input type="text" id="inputJuntos" placeholder="Ej: 00 Ballena, 36 Culebra">
+    <button class="btn-save" onclick="guardarReglasAnimalito()">💾 Guardar Secuencia de este Animalito</button>
+  </div>
+
+  <button class="btn-calc" onclick="calcularJugada()">Calcular Secuencia + Tripleta</button>
+  <div class="res-box" id="resultado">Selecciona la <b>Lotería</b> y el <b>Último Animalito</b> que salió, luego toca <b>Calcular Secuencia + Tripleta</b>.</div>
+
+  <div class="actions">
+    <button class="btn-act btn-copy" onclick="copiarTexto()">📋 Copiar</button>
+    <button class="btn-act btn-clear" onclick="limpiarResultado()">🧹 Limpiar</button>
+  </div>
+</div>
+
+<script>
+const DB_ANIM_KEY = "bot_animalitos_pro_v2";
+
+const BASE_ANIMALES = [
+  { num: "0", nom: "Delfín", sec: "00 Ballena, 10 Tigre, 20 Cochino", jun: "00 Ballena, 36 Culebra" },
+  { num: "00", nom: "Ballena", sec: "0 Delfín, 11 Gato, 22 Camello", jun: "0 Delfín, 05 León" },
+  { num: "01", nom: "Carnero", sec: "11 Gato, 21 Gallo, 31 Lapa", jun: "02 Toro, 12 Cabra" },
+  { num: "02", nom: "Toro", sec: "12 Cabra, 22 Camello, 32 Ardilla", jun: "01 Carnero, 24 Iguana" },
+  { num: "03", nom: "Ciempiés", sec: "13 Mono, 23 Cebra, 33 Pescado", jun: "36 Culebra, 15 Zorro" },
+  { num: "04", nom: "Alacrán", sec: "14 Paloma, 24 Iguana, 34 Venado", jun: "08 Ratón, 29 Elefante" },
+  { num: "05", nom: "León", sec: "15 Zorro, 25 Gallina, 35 Jirafa", jun: "10 Tigre, 00 Ballena" },
+  { num: "06", nom: "Rana", sec: "16 Oso, 26 Vaca, 36 Culebra", jun: "14 Paloma, 27 Perro" },
+  { num: "07", nom: "Perico", sec: "17 Pavo, 27 Perro, 01 Carnero", jun: "14 Paloma, 25 Gallina" },
+  { num: "08", nom: "Ratón", sec: "18 Burro, 28 Zamuro, 11 Gato", jun: "11 Gato, 04 Alacrán" },
+  { num: "09", nom: "Águila", sec: "19 Chivo, 29 Elefante, 14 Paloma", jun: "28 Zamuro, 17 Pavo" },
+  { num: "10", nom: "Tigre", sec: "20 Cochino, 30 Caimán, 05 León", jun: "05 León, 11 Gato" },
+  { num: "11", nom: "Gato", sec: "21 Gallo, 31 Lapa, 08 Ratón", jun: "08 Ratón, 27 Perro" },
+  { num: "12", nom: "Caballo", sec: "22 Camello, 32 Ardilla, 18 Burro", jun: "18 Burro, 26 Vaca" },
+  { num: "13", nom: "Mono", sec: "23 Cebra, 33 Pescado, 03 Ciempiés", jun: "29 Elefante, 35 Jirafa" },
+  { num: "14", nom: "Paloma", sec: "24 Iguana, 34 Venado, 07 Perico", jun: "07 Perico, 09 Águila" },
+  { num: "15", nom: "Zorro", sec: "25 Gallina, 35 Jirafa, 05 León", jun: "25 Gallina, 27 Perro" },
+  { num: "16", nom: "Oso", sec: "26 Vaca, 36 Culebra, 06 Rana", jun: "10 Tigre, 29 Elefante" },
+  { num: "17", nom: "Pavo", sec: "27 Perro, 07 Perico, 25 Gallina", jun: "25 Gallina, 09 Águila" },
+  { num: "18", nom: "Burro", sec: "28 Zamuro, 08 Ratón, 12 Caballo", jun: "12 Caballo, 26 Vaca" },
+  { num: "19", nom: "Chivo", sec: "29 Elefante, 09 Águila, 34 Venado", jun: "01 Carnero, 26 Vaca" },
+  { num: "20", nom: "Cochino", sec: "30 Caimán, 10 Tigre, 0 Delfín", jun: "26 Vaca, 25 Gallina" },
+  { num: "21", nom: "Gallo", sec: "31 Lapa, 11 Gato, 25 Gallina", jun: "25 Gallina, 17 Pavo" },
+  { num: "22", nom: "Camello", sec: "32 Ardilla, 12 Caballo, 02 Toro", jun: "29 Elefante, 35 Jirafa" },
+  { num: "23", nom: "Cebra", sec: "33 Pescado, 13 Mono, 03 Ciempiés", jun: "12 Caballo, 35 Jirafa" },
+  { num: "24", nom: "Iguana", sec: "34 Venado, 14 Paloma, 04 Alacrán", jun: "30 Caimán, 36 Culebra" },
+  { num: "25", nom: "Gallina", sec: "35 Jirafa, 15 Zorro, 21 Gallo", jun: "21 Gallo, 17 Pavo" },
+  { num: "26", nom: "Vaca", sec: "36 Culebra, 16 Oso, 02 Toro", jun: "02 Toro, 12 Caballo" },
+  { num: "27", nom: "Perro", sec: "07 Perico, 17 Pavo, 11 Gato", jun: "11 Gato, 15 Zorro" },
+  { num: "28", nom: "Zamuro", sec: "08 Ratón, 18 Burro, 09 Águila", jun: "09 Águila, 14 Paloma" },
+  { num: "29", nom: "Elefante", sec: "09 Águila, 19 Chivo, 35 Jirafa", jun: "22 Camello, 13 Mono" },
+  { num: "30", nom: "Caimán", sec: "10 Tigre, 20 Cochino, 33 Pescado", jun: "24 Iguana, 36 Culebra" },
+  { num: "31", nom: "Lapa", sec: "11 Gato, 21 Gallo, 32 Ardilla", jun: "32 Ardilla, 08 Ratón" },
+  { num: "32", nom: "Ardilla", sec: "12 Caballo, 22 Camello, 31 Lapa", jun: "31 Lapa, 13 Mono" },
+  { num: "33", nom: "Pescado", sec: "13 Mono, 23 Cebra, 0 Delfín", jun: "0 Delfín, 00 Ballena" },
+  { num: "34", nom: "Venado", sec: "14 Paloma, 24 Iguana, 19 Chivo", jun: "02 Toro, 12 Caballo" },
+  { num: "35", nom: "Jirafa", sec: "15 Zorro, 25 Gallina, 29 Elefante", jun: "29 Elefante, 22 Camello" },
+  { num: "36", nom: "Culebra", sec: "16 Oso, 26 Vaca, 03 Ciempiés", jun: "03 Ciempiés, 24 Iguana" },
+  { num: "37", nom: "Tortuga", sec: "47 Pavo Real, 57 Pato, 67 Avestruz", jun: "01 Carnero, 48 Puercoespín" },
+  { num: "38", nom: "Búfalo", sec: "48 Puercoespín, 58 Hormiga, 68 Jaguar", jun: "02 Toro, 70 Bisonte" },
+  { num: "39", nom: "Lechuza", sec: "49 Pereza, 59 Pantera, 69 Conejo", jun: "09 Águila, 64 Gavilán" },
+  { num: "40", nom: "Avispa", sec: "50 Canario, 60 Camaleón, 70 Bisonte", jun: "43 Mariposa, 58 Hormiga" },
+  { num: "41", nom: "Canguro", sec: "51 Pelícano, 61 Panda, 71 Guacamaya", jun: "69 Conejo, 31 Lapa" },
+  { num: "42", nom: "Tucán", sec: "52 Pulpo, 62 Cachicamo, 72 Gorila", jun: "50 Canario, 74 Turpial" },
+  { num: "43", nom: "Mariposa", sec: "53 Caracol, 63 Cangrejo, 73 Hipopótamo", jun: "40 Avispa, 65 Araña" },
+  { num: "44", nom: "Chigüire", sec: "54 Grillo, 64 Gavilán, 74 Turpial", jun: "31 Lapa, 08 Ratón" },
+  { num: "45", nom: "Garza", sec: "55 Oso Hormiguero, 65 Araña, 75 Guácharo", jun: "51 Pelícano, 57 Pato" },
+  { num: "46", nom: "Puma", sec: "56 Tiburón, 66 Lobo, 05 León", jun: "05 León, 59 Pantera" },
+  { num: "47", nom: "Pavo Real", sec: "57 Pato, 67 Avestruz, 17 Pavo", jun: "17 Pavo, 21 Gallo" },
+  { num: "48", nom: "Puercoespín", sec: "58 Hormiga, 68 Jaguar, 20 Cochino", jun: "37 Tortuga, 62 Cachicamo" },
+  { num: "49", nom: "Pereza", sec: "59 Pantera, 69 Conejo, 13 Mono", jun: "13 Mono, 72 Gorila" },
+  { num: "50", nom: "Canario", sec: "60 Camaleón, 70 Bisonte, 07 Perico", jun: "07 Perico, 74 Turpial" },
+  { num: "51", nom: "Pelícano", sec: "61 Panda, 71 Guacamaya, 45 Garza", jun: "45 Garza, 33 Pescado" },
+  { num: "52", nom: "Pulpo", sec: "62 Cachicamo, 72 Gorila, 33 Pescado", jun: "63 Cangrejo, 00 Ballena" },
+  { num: "53", nom: "Caracol", sec: "63 Cangrejo, 73 Hipopótamo, 37 Tortuga", jun: "37 Tortuga, 43 Mariposa" },
+  { num: "54", nom: "Grillo", sec: "64 Gavilán, 74 Turpial, 06 Rana", jun: "40 Avispa, 58 Hormiga" },
+  { num: "55", nom: "Oso Hormiguero", sec: "65 Araña, 75 Guácharo, 16 Oso", jun: "16 Oso, 58 Hormiga" },
+  { num: "56", nom: "Tiburón", sec: "66 Lobo, 0 Delfín, 00 Ballena", jun: "0 Delfín, 52 Pulpo" },
+  { num: "57", nom: "Pato", sec: "67 Avestruz, 45 Garza, 25 Gallina", jun: "25 Gallina, 45 Garza" },
+  { num: "58", nom: "Hormiga", sec: "68 Jaguar, 40 Avispa, 55 Oso Hormiguero", jun: "54 Grillo, 55 Oso Hormiguero" },
+  { num: "59", nom: "Pantera", sec: "69 Conejo, 46 Puma, 11 Gato", jun: "46 Puma, 68 Jaguar" },
+  { num: "60", nom: "Camaleón", sec: "70 Bisonte, 24 Iguana, 36 Culebra", jun: "24 Iguana, 06 Rana" },
+  { num: "61", nom: "Panda", sec: "71 Guacamaya, 16 Oso, 49 Pereza", jun: "16 Oso, 72 Gorila" },
+  { num: "62", nom: "Cachicamo", sec: "72 Gorila, 48 Puercoespín, 31 Lapa", jun: "31 Lapa, 48 Puercoespín" },
+  { num: "63", nom: "Cangrejo", sec: "73 Hipopótamo, 52 Pulpo, 33 Pescado", jun: "52 Pulpo, 37 Tortuga" },
+  { num: "64", nom: "Gavilán", sec: "74 Turpial, 09 Águila, 39 Lechuza", jun: "09 Águila, 39 Lechuza" },
+  { num: "65", nom: "Araña", sec: "75 Guácharo, 43 Mariposa, 58 Hormiga", jun: "43 Mariposa, 40 Avispa" },
+  { num: "66", nom: "Lobo", sec: "27 Perro, 15 Zorro, 68 Jaguar", jun: "27 Perro, 15 Zorro" },
+  { num: "67", nom: "Avestruz", sec: "47 Pavo Real, 57 Pato, 71 Guacamaya", jun: "47 Pavo Real, 35 Jirafa" },
+  { num: "68", nom: "Jaguar", sec: "46 Puma, 59 Pantera, 10 Tigre", jun: "10 Tigre, 46 Puma" },
+  { num: "69", nom: "Conejo", sec: "41 Canguro, 08 Ratón, 32 Ardilla", jun: "41 Canguro, 32 Ardilla" },
+  { num: "70", nom: "Bisonte", sec: "38 Búfalo, 02 Toro, 26 Vaca", jun: "38 Búfalo, 02 Toro" },
+  { num: "71", nom: "Guacamaya", sec: "07 Perico, 42 Tucán, 74 Turpial", jun: "07 Perico, 42 Tucán" },
+  { num: "72", nom: "Gorila", sec: "13 Mono, 49 Pereza, 61 Panda", jun: "13 Mono, 61 Panda" },
+  { num: "73", nom: "Hipopótamo", sec: "29 Elefante, 00 Ballena, 20 Cochino", jun: "29 Elefante, 00 Ballena" },
+  { num: "74", nom: "Turpial", sec: "50 Canario, 14 Paloma, 75 Guácharo", jun: "50 Canario, 71 Guacamaya" },
+  { num: "75", nom: "Guácharo", sec: "45 Garza, 74 Turpial, 09 Águila", jun: "45 Garza, 39 Lechuza" }
+];
+
+let dbAnimales = [];
+
+function inicializarDB() {
+  localStorage.removeItem("bot_animalitos_pro_v1");
+  const guardado = localStorage.getItem(DB_ANIM_KEY);
+  if (guardado) {
+    try {
+      const parsed = JSON.parse(guardado);
+      if (Array.isArray(parsed) && parsed.length === BASE_ANIMALES.length) {
+        dbAnimales = parsed;
+      } else {
+        dbAnimales = JSON.parse(JSON.stringify(BASE_ANIMALES));
+        guardarDB();
+      }
+    } catch (e) {
+      dbAnimales = JSON.parse(JSON.stringify(BASE_ANIMALES));
+      guardarDB();
+    }
+  } else {
+    dbAnimales = JSON.parse(JSON.stringify(BASE_ANIMALES));
+    guardarDB();
+  }
+  cargarListaAnimalitos();
+}
+
+function guardarDB() {
+  localStorage.setItem(DB_ANIM_KEY, JSON.stringify(dbAnimales));
+}
+
+function obtenerFiltrados() {
+  const loteria = document.getElementById("loteriaSelect").value;
+  if (loteria === "Guacharo") {
+    return dbAnimales;
+  }
+  return dbAnimales.filter(a => a.num === "0" || a.num === "00" || parseInt(a.num, 10) <= 36);
+}
+
+function cargarListaAnimalitos() {
+  const select = document.getElementById("ultimoSelect");
+  const lista = obtenerFiltrados();
+  select.innerHTML = "";
+  lista.forEach(a => {
+    const opt = document.createElement("option");
+    opt.value = a.num;
+    opt.textContent = `${a.num} - ${a.nom}`;
+    select.appendChild(opt);
+  });
+  cargarReglasAnimalito();
+}
+
+function cargarReglasAnimalito() {
+  const num = document.getElementById("ultimoSelect").value;
+  const item = dbAnimales.find(a => a.num === num);
+  if (item) {
+    document.getElementById("inputSecuencia").value = item.sec || "";
+    document.getElementById("inputJuntos").value = item.jun || "";
+  }
+}
+
+function guardarReglasAnimalito() {
+  const num = document.getElementById("ultimoSelect").value;
+  const index = dbAnimales.findIndex(a => a.num === num);
+  if (index !== -1) {
+    dbAnimales[index].sec = document.getElementById("inputSecuencia").value.trim();
+    dbAnimales[index].jun = document.getElementById("inputJuntos").value.trim();
+    guardarDB();
+    document.getElementById("resultado").innerHTML = `✅ Guardado con éxito: <b>${dbAnimales[index].num} - ${dbAnimales[index].nom}</b> actualizado en memoria.`;
+  }
+}
+
+function reiniciarAnimalitos() {
+  localStorage.removeItem(DB_ANIM_KEY);
+  dbAnimales = JSON.parse(JSON.stringify(BASE_ANIMALES));
+  guardarDB();
+  cargarListaAnimalitos();
+  document.getElementById("resultado").innerHTML = "🔄 Base restaurada y limpia del <b>0 al 75</b> (incluyendo 45 Garza).";
+}
+
+function sacarTripletaUnica(lista) {
+  const copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia.slice(0, 3);
+}
+
+function calcularJugada() {
+  const loteria = document.getElementById("loteriaSelect").options[document.getElementById("loteriaSelect").selectedIndex].text;
+  const num = document.getElementById("ultimoSelect").value;
+  const item = dbAnimales.find(a => a.num === num);
+  const lista = obtenerFiltrados();
+  const t = sacarTripletaUnica(lista);
+
+  const texto = `🎰 <b>${loteria}</b>\n` +
+    `📌 Último salido: <b>${item.num} ${item.nom}</b>\n\n` +
+    `🔥 <b>Secuencia / Jales:</b>\n${item.sec || "Sin definir"}\n\n` +
+    `🤝 <b>Salen Juntos (Parejas):</b>\n${item.jun || "Sin definir"}\n\n` +
+    `🎯 <b>Tripleta Recomendada:</b>\n` +
+    `• ${t[0].num} ${t[0].nom}\n` +
+    `• ${t[1].num} ${t[1].nom}\n` +
+    `• ${t[2].num} ${t[2].nom}`;
+
+  document.getElementById("resultado").innerHTML = texto;
+}
+
+function generarTripletaDia() {
+  const loteria = document.getElementById("loteriaSelect").options[document.getElementById("loteriaSelect").selectedIndex].text;
+  const lista = obtenerFiltrados();
+  const t1 = sacarTripletaUnica(lista);
+  const t2 = sacarTripletaUnica(lista);
+
+  const texto = `🔥 <b>TRIPLETAS DEL DÍA (${loteria})</b>\n\n` +
+    `⭐ <b>Tripleta 1:</b>\n${t1[0].num} ${t1[0].nom} | ${t1[1].num} ${t1[1].nom} | ${t1[2].num} ${t1[2].nom}\n\n` +
+    `💎 <b>Tripleta 2:</b>\n${t2[0].num} ${t2[0].nom} | ${t2[1].num} ${t2[1].nom} | ${t2[2].num} ${t2[2].nom}`;
+
+  document.getElementById("resultado").innerHTML = texto;
+}
+
+function copiarTexto() {
+  const texto = document.getElementById("resultado").innerText;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(texto).then(() => alert("📋 Pronóstico copiado"));
+  } else {
+    const area = document.createElement("textarea");
+    area.value = texto;
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand("copy");
+    document.body.removeChild(area);
+    alert("📋 Pronóstico copiado");
+  }
+}
+
+function limpiarResultado() {
+  document.getElementById("resultado").innerHTML = "Selecciona la <b>Lotería</b> y el <b>Último Animalito</b> que salió, luego toca <b>Calcular Secuencia + Tripleta</b>.";
+}
+
+inicializarDB();
+</script>
+</body>
+</html>
+
